@@ -45,6 +45,9 @@ const state = {
   litBulbs: 0,
   lightLevel: 0,
   starGlow: 0,
+  messageRevealTime: 2,
+  lastMessageDrawTime: 2,
+  sparkleBurstShown: false,
 };
 const musicTimeKey = "christmasCardMusicTime";
 const musicMutedKey = "christmasCardMusicMuted";
@@ -52,6 +55,7 @@ const musicMutedKey = "christmasCardMusicMuted";
 const pointerStart = { x: 0, y: 0 };
 let pointerDown = false;
 let pointerDragged = false;
+const sparkleBurst = document.querySelector("#sparkle-burst");
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#08172b");
@@ -197,11 +201,19 @@ coverLabel.position.set(pageWidth / 2, 0.052, 0);
 coverPivot.add(coverLabel);
 
 function makeTextTexture(width, height, draw) {
-  const textureCanvas = document.createElement("canvas");
+  return drawTextTexture(width, height, draw, null);
+}
+
+function drawTextTexture(width, height, draw, existingTexture) {
+  const textureCanvas = existingTexture?.image ?? document.createElement("canvas");
   textureCanvas.width = width;
   textureCanvas.height = height;
   const context = textureCanvas.getContext("2d");
   draw(context, width, height);
+  if (existingTexture) {
+    existingTexture.needsUpdate = true;
+    return existingTexture;
+  }
   const texture = new THREE.CanvasTexture(textureCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -390,9 +402,9 @@ let selectedPhoto = null;
 let photoLoadVersion = 0;
 let photoObjectUrl = null;
 
-function drawMessageTexture() {
+function drawMessageTexture(revealTime = 2) {
   const theme = themes[state.theme];
-  const texture = makeTextTexture(1024, 1400, (context) => {
+  const texture = drawTextTexture(1024, 1400, (context) => {
     context.scale(2, 2);
     const width = 512;
     const height = 700;
@@ -403,11 +415,6 @@ function drawMessageTexture() {
     context.strokeRect(20, 20, width - 40, height - 40);
     context.textAlign = "center";
     context.fillStyle = "#293a31";
-    context.globalAlpha = 1;
-    context.font = "bold 17px Arial, sans-serif";
-    context.fillText("A CHRISTMAS NOTE", width / 2, 71);
-
-    if (selectedPhoto) drawPhotoFrame(context, selectedPhoto);
 
     const sections = [
       { label: "To", value: fields.recipient.value, fontSize: 25, lineHeight: 33, font: "Georgia, serif" },
@@ -460,18 +467,39 @@ function drawMessageTexture() {
       Math.max(0, layout.length - 1) * sectionGap * scale;
     let y = textTop + Math.max(0, (availableHeight - totalHeight) / 2);
 
+    const lineCount =
+      1 + layout.reduce((count, section) => count + (section.label ? 1 : 0) + section.lines.length, 0);
+    const lineDelay = 1.8 / lineCount;
+    const lineFadeDuration = Math.min(0.22, lineDelay * 1.1);
+    let revealIndex = 0;
+    const drawRevealedLine = (text, x, baseline, maxWidth) => {
+      const progress = THREE.MathUtils.clamp(
+        (revealTime - revealIndex * lineDelay) / lineFadeDuration,
+        0,
+        1,
+      );
+      context.globalAlpha = 1 - (1 - progress) ** 3;
+      context.fillText(text, x, baseline, maxWidth);
+      revealIndex += 1;
+    };
+
+    context.textAlign = "center";
+    context.font = "bold 17px Arial, sans-serif";
+    drawRevealedLine("A CHRISTMAS NOTE", width / 2, 71, width - 60);
+    if (selectedPhoto) drawPhotoFrame(context, selectedPhoto);
+
     context.textAlign = "left";
     layout.forEach((section, index) => {
       if (section.label) {
         context.font = `bold ${15 * scale}px Arial, sans-serif`;
-        context.fillText(section.label, 52, y);
+        drawRevealedLine(section.label, 52, y, availableWidth);
         y += 17 * scale;
         if (section.lines.length) y += 5 * scale;
       }
       if (section.lines.length) {
         context.font = `${section.weight ?? "400"} ${section.style ?? ""} ${section.fontSize}px ${section.font}`;
         section.lines.forEach((line) => {
-          context.fillText(line, 52, y, availableWidth);
+          drawRevealedLine(line, 52, y, availableWidth);
           y += section.lineHeight;
         });
       }
@@ -483,9 +511,8 @@ function drawMessageTexture() {
     context.fillStyle = theme.accent;
     context.font = "28px Georgia, serif";
     context.fillText("✦", width / 2, height - 36);
-  });
+  }, messageTexture);
 
-  messageTexture?.dispose();
   messageTexture = texture;
   messageTexture.center.set(0.5, 0.5);
   messageTexture.rotation = Math.PI;
@@ -814,6 +841,19 @@ function render(timestamp = 0) {
     state.sequenceTime >= 1.58 &&
     state.litBulbs < bulbs.length;
   treeHint.hidden = !canLightTree;
+  if (state.opened && state.openProgress >= 1 && !state.sparkleBurstShown) {
+    state.sparkleBurstShown = true;
+    sparkleBurst.classList.remove("is-active");
+    void sparkleBurst.offsetWidth;
+    sparkleBurst.classList.add("is-active");
+  }
+  if (state.opened && state.openProgress >= 1 && state.messageRevealTime < 2) {
+    state.messageRevealTime = Math.min(2, state.messageRevealTime + elapsed);
+    if (state.messageRevealTime === 2 || state.messageRevealTime - state.lastMessageDrawTime >= 1 / 30) {
+      drawMessageTexture(state.messageRevealTime);
+      state.lastMessageDrawTime = state.messageRevealTime;
+    }
+  }
   const controlsReady = state.opened && state.openProgress >= 1 && state.sequenceTime >= 4.1;
   if (controls.enabled !== controlsReady) {
     controls.enabled = controlsReady;
@@ -857,14 +897,17 @@ function setOpen(open) {
   state.litBulbs = 0;
   state.lightLevel = 0;
   state.starGlow = 0;
-  state.messageOpacity = 0;
+  state.messageRevealTime = open ? 0 : 2;
+  state.lastMessageDrawTime = state.messageRevealTime;
+  state.sparkleBurstShown = false;
+  sparkleBurst.classList.remove("is-active");
   bulbs.forEach((bulb) => {
     bulb.material.color.set("#343a38");
     bulb.material.emissiveIntensity = 0;
   });
   star.material.emissiveIntensity = 0;
   starLight.intensity = 0;
-  drawMessageTexture();
+  drawMessageTexture(state.messageRevealTime);
   treeHint.hidden = true;
   document.querySelector("#open-card").hidden = open;
   document.querySelector("#close-card").hidden = !open;
@@ -949,7 +992,7 @@ function updatePageMaterials() {
   const theme = themes[state.theme];
   paperMaterial.color.set(theme.paper);
   drawCoverTexture();
-  drawMessageTexture();
+  drawMessageTexture(state.messageRevealTime);
 }
 
 function setTheme(themeName) {
@@ -972,7 +1015,7 @@ templateButtons.forEach((button) => {
 });
 
 Object.values(fields).forEach((field) => {
-  field.addEventListener("input", () => drawMessageTexture());
+  field.addEventListener("input", () => drawMessageTexture(state.messageRevealTime));
 });
 
 photoInput.addEventListener("change", () => {
@@ -992,7 +1035,7 @@ photoInput.addEventListener("change", () => {
     if (requestVersion !== photoLoadVersion) return;
     selectedPhoto = image;
     removePhotoButton.hidden = false;
-    drawMessageTexture();
+    drawMessageTexture(state.messageRevealTime);
     status.textContent = "Photo added to the message page. It stays in this browser.";
   };
   image.onerror = () => {
@@ -1016,7 +1059,7 @@ removePhotoButton.addEventListener("click", () => {
   selectedPhoto = null;
   photoInput.value = "";
   removePhotoButton.hidden = true;
-  drawMessageTexture();
+  drawMessageTexture(state.messageRevealTime);
   status.textContent = "Photo removed from the message page.";
 });
 
@@ -1076,28 +1119,144 @@ Object.entries(decorationToggles).forEach(([decoration, toggle]) => {
   });
 });
 
-document.querySelector("#download-button").addEventListener("click", () => {
-  const width = canvas.width;
-  const height = canvas.height;
-  const currentPosition = camera.position.clone();
-  const currentTarget = controls.target.clone();
-  const currentZoom = camera.zoom;
+function waitForOpeningAnimation() {
+  if (!state.opened) return Promise.resolve(false);
+  if (state.openProgress >= 1 && state.sequenceTime >= 4.1) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    function checkProgress() {
+      if (!state.opened) {
+        resolve(false);
+      } else if (state.openProgress >= 1 && state.sequenceTime >= 4.1) {
+        resolve(true);
+      } else {
+        window.requestAnimationFrame(checkProgress);
+      }
+    }
+    window.requestAnimationFrame(checkProgress);
+  });
+}
+
+document.querySelector("#download-button").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
   let imageUrl;
+
   try {
-    controls.reset();
-    controls.update();
-    renderer.setSize(width * 2, height * 2, false);
-    renderer.render(scene, camera);
-    imageUrl = renderer.domElement.toDataURL("image/png");
+    if (state.opened) {
+      status.textContent = "Finishing the pop-up scene before downloading...";
+      await waitForOpeningAnimation();
+    }
+
+    const exportOpenScene = state.opened;
+    const width = canvas.width;
+    const height = canvas.height;
+    const original = {
+      cameraPosition: camera.position.clone(),
+      cameraQuaternion: camera.quaternion.clone(),
+      cameraTarget: controls.target.clone(),
+      cameraZoom: camera.zoom,
+      cameraFov: camera.fov,
+      cameraAspect: camera.aspect,
+      controlsEnabled: controls.enabled,
+      rendererWidth: width,
+      rendererHeight: height,
+      lightLevel: state.lightLevel,
+      starGlow: state.starGlow,
+      litBulbs: state.litBulbs,
+      hemisphereIntensity: hemisphereLight.intensity,
+      moonIntensity: moonLight.intensity,
+      fillIntensity: fillLight.intensity,
+      starEmissiveIntensity: star.material.emissiveIntensity,
+      starLightIntensity: starLight.intensity,
+      bulbs: bulbs.map((bulb) => ({
+        color: bulb.material.color.clone(),
+        emissiveIntensity: bulb.material.emissiveIntensity,
+      })),
+      popupItems: popupItems.map(({ group }) => ({
+        visible: group.visible,
+        position: group.position.clone(),
+        scale: group.scale.clone(),
+      })),
+    };
+
+    try {
+      if (exportOpenScene) {
+        state.litBulbs = bulbs.length;
+        state.lightLevel = 1;
+        state.starGlow = 1;
+        hemisphereLight.intensity = 2.1;
+        moonLight.intensity = 3.1;
+        fillLight.intensity = 1.8;
+        bulbs.forEach((bulb) => {
+          bulb.material.color.set(bulb.userData.litColor);
+          bulb.material.emissiveIntensity = 2.5;
+        });
+        star.material.emissiveIntensity = 3.8;
+        starLight.intensity = 1.4;
+        popupItems.forEach(({ group, decoration }) => {
+          group.visible = decorationToggles[decoration].checked;
+          group.position.y = 0.17;
+          group.scale.set(1, 1, 1);
+        });
+
+        const target = new THREE.Vector3(0, 0.55, 0);
+        const distance = 12.8;
+        const angle = THREE.MathUtils.degToRad(55);
+        camera.fov = 20;
+        camera.aspect = width / height;
+        camera.zoom = 1;
+        controls.target.copy(target);
+        camera.position.set(
+          target.x,
+          target.y + distance * Math.sin(angle),
+          target.z + distance * Math.cos(angle),
+        );
+        camera.lookAt(target);
+        camera.updateProjectionMatrix();
+      }
+
+      controls.enabled = false;
+      renderer.setSize(width * 2, height * 2, false);
+      renderer.render(scene, camera);
+      imageUrl = renderer.domElement.toDataURL("image/png");
+    } finally {
+      state.lightLevel = original.lightLevel;
+      state.starGlow = original.starGlow;
+      state.litBulbs = original.litBulbs;
+      hemisphereLight.intensity = original.hemisphereIntensity;
+      moonLight.intensity = original.moonIntensity;
+      fillLight.intensity = original.fillIntensity;
+      star.material.emissiveIntensity = original.starEmissiveIntensity;
+      starLight.intensity = original.starLightIntensity;
+      bulbs.forEach((bulb, index) => {
+        bulb.material.color.copy(original.bulbs[index].color);
+        bulb.material.emissiveIntensity = original.bulbs[index].emissiveIntensity;
+      });
+      popupItems.forEach(({ group }, index) => {
+        group.visible = original.popupItems[index].visible;
+        group.position.copy(original.popupItems[index].position);
+        group.scale.copy(original.popupItems[index].scale);
+      });
+      camera.position.copy(original.cameraPosition);
+      camera.quaternion.copy(original.cameraQuaternion);
+      camera.zoom = original.cameraZoom;
+      camera.fov = original.cameraFov;
+      camera.aspect = original.cameraAspect;
+      camera.updateProjectionMatrix();
+      controls.target.copy(original.cameraTarget);
+      controls.enabled = original.controlsEnabled;
+      renderer.setSize(original.rendererWidth, original.rendererHeight, false);
+      renderer.render(scene, camera);
+    }
+  } catch (error) {
+    console.error("Unable to download the Christmas card PNG.", error);
+    status.textContent = "The card could not be downloaded. Please try again.";
   } finally {
-    camera.position.copy(currentPosition);
-    controls.target.copy(currentTarget);
-    camera.zoom = currentZoom;
-    camera.updateProjectionMatrix();
-    controls.update();
-    renderer.setSize(width, height, false);
-    renderer.render(scene, camera);
+    button.disabled = false;
   }
+
+  if (!imageUrl) return;
   const link = document.createElement("a");
   link.download = "christmas-pop-up-card.png";
   link.href = imageUrl;
@@ -1116,7 +1275,7 @@ window.requestAnimationFrame(render);
 
 if (document.fonts?.ready) {
   document.fonts.ready.then(() => {
-    drawMessageTexture();
+    drawMessageTexture(state.messageRevealTime);
     drawCoverTexture();
   });
 }

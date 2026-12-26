@@ -53,6 +53,94 @@ body {
   cursor: pointer;
 }
 
+.sparkle-burst {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sparkle-burst span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  color: #f6d778;
+  font-size: 26px;
+  opacity: 0;
+  text-shadow: 0 0 8px #fff0b0, 0 0 20px #f6d778;
+  transform: translate(-50%, -50%) scale(0.2);
+}
+
+.sparkle-burst.is-active span {
+  animation: card-sparkle-burst 900ms cubic-bezier(0.16, 0.75, 0.3, 1) both;
+  animation-delay: calc(var(--sparkle-index) * 35ms);
+}
+
+.sparkle-burst span:nth-child(1) {
+  --sparkle-index: 0;
+  --sparkle-x: -115px;
+  --sparkle-y: -62px;
+}
+
+.sparkle-burst span:nth-child(2) {
+  --sparkle-index: 1;
+  --sparkle-x: -78px;
+  --sparkle-y: 84px;
+}
+
+.sparkle-burst span:nth-child(3) {
+  --sparkle-index: 2;
+  --sparkle-x: -28px;
+  --sparkle-y: -105px;
+}
+
+.sparkle-burst span:nth-child(4) {
+  --sparkle-index: 3;
+  --sparkle-x: 34px;
+  --sparkle-y: 93px;
+}
+
+.sparkle-burst span:nth-child(5) {
+  --sparkle-index: 4;
+  --sparkle-x: 75px;
+  --sparkle-y: -77px;
+}
+
+.sparkle-burst span:nth-child(6) {
+  --sparkle-index: 5;
+  --sparkle-x: 126px;
+  --sparkle-y: 26px;
+}
+
+.sparkle-burst span:nth-child(7) {
+  --sparkle-index: 6;
+  --sparkle-x: -130px;
+  --sparkle-y: 37px;
+}
+
+.sparkle-burst span:nth-child(8) {
+  --sparkle-index: 7;
+  --sparkle-x: 20px;
+  --sparkle-y: -48px;
+}
+
+@keyframes card-sparkle-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2) rotate(-25deg);
+  }
+
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--sparkle-x)), calc(-50% + var(--sparkle-y))) scale(0.25) rotate(55deg);
+  }
+}
+
 .book-frame.controls-enabled #card-canvas {
   cursor: grab;
 }

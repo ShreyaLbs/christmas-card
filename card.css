@@ -1,0 +1,256 @@
+body {
+  background:
+    radial-gradient(ellipse at 48% 12%, rgba(31, 57, 83, 0.66), transparent 42rem),
+    #08172b;
+}
+
+.page-header h1 {
+  color: #fff4dc;
+}
+
+.eyebrow {
+  color: #d2bf91;
+}
+
+.page-intro,
+.canvas-size,
+.canvas-hint,
+.page-footer {
+  color: #bac5c8;
+}
+
+.workspace {
+  grid-template-columns: minmax(0, 1fr) 410px;
+  gap: 38px;
+}
+
+.preview-column .section-heading h2 {
+  color: #fff4dc;
+}
+
+.controls-panel {
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(250, 248, 241, 0.97);
+}
+
+.book-frame {
+  position: relative;
+  width: min(100%, 510px, calc((85vh - 14px) * 0.75));
+  border-color: rgba(245, 239, 222, 0.92);
+  background: #111b27;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.35);
+}
+
+.book-frame.is-open-view {
+  width: min(100%, 510px, calc((85vh - 14px) * 1.333333));
+}
+
+.book-frame.is-open-view #card-canvas {
+  aspect-ratio: 4 / 3;
+}
+
+#card-canvas {
+  cursor: pointer;
+}
+
+.book-frame.controls-enabled #card-canvas {
+  cursor: grab;
+}
+
+.book-frame.controls-enabled #card-canvas:active {
+  cursor: grabbing;
+}
+
+.open-card-button {
+  display: block;
+  min-width: 145px;
+  margin: 14px auto 0;
+  padding: 10px 16px;
+  border: 1px solid rgba(244, 220, 168, 0.85);
+  border-radius: 99px;
+  background: rgba(10, 24, 38, 0.76);
+  color: #fff2d3;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  transition: background-color 180ms ease;
+}
+
+.open-card-button:hover {
+  background: rgba(48, 84, 69, 0.94);
+}
+
+.open-card-button[hidden] {
+  display: none;
+}
+
+.canvas-hint[hidden] {
+  display: none;
+}
+
+.tree-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid rgba(244, 220, 168, 0.48);
+  border-radius: 99px;
+  background: rgba(10, 24, 38, 0.72);
+  color: #fff2d3;
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+#tree-hint[hidden] {
+  display: none;
+}
+
+.close-card-button {
+  display: block;
+  margin: 16px auto 0;
+  padding: 9px 20px;
+  border: 1px solid rgba(237, 207, 145, 0.8);
+  border-radius: 99px;
+  background: #244737;
+  color: #fff7e8;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.close-card-button[hidden] {
+  display: none;
+}
+
+.reset-view-button {
+  display: block;
+  margin: 8px auto 0;
+  padding: 8px 18px;
+  border: 1px solid rgba(237, 207, 145, 0.6);
+  border-radius: 99px;
+  background: rgba(10, 24, 38, 0.65);
+  color: #fff7e8;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.reset-view-button[hidden] {
+  display: none;
+}
+
+.music-toggle {
+  display: block;
+  margin: 10px auto 0;
+  padding: 8px 16px;
+  border: 1px solid rgba(237, 207, 145, 0.6);
+  border-radius: 99px;
+  background: rgba(10, 24, 38, 0.65);
+  color: #fff7e8;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.music-toggle:hover {
+  background: rgba(48, 84, 69, 0.94);
+}
+
+.download-button {
+  background: #244737;
+}
+
+.download-button:hover {
+  background: #193c2d;
+}
+
+.decoration-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.decoration-toggle {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.photo-control {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.photo-upload-control {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+  color: #57645a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.photo-upload-control input {
+  width: 100%;
+  min-width: 0;
+  color: #34463b;
+  font-size: 11px;
+}
+
+.remove-photo-button {
+  padding: 8px 10px;
+  border: 1px solid #d7ddd4;
+  border-radius: 6px;
+  background: #fff;
+  color: #294737;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.remove-photo-button[hidden] {
+  display: none;
+}
+
+.page-footer span {
+  color: #e5c67f;
+}
+
+@media (max-width: 900px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 370px;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 720px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .book-frame {
+    width: min(100%, 460px, calc((85vh - 14px) * 0.75));
+  }
+
+  .book-frame.is-open-view {
+    width: min(100%, 460px, calc((85vh - 14px) * 1.333333));
+  }
+
+  .controls-panel {
+    grid-row: 2;
+  }
+}

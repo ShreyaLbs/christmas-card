@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#08172b" />
+    <meta
+      name="description"
+      content="Make a personal Christmas greeting card and download it as a PNG."
+    />
+    <link rel="icon" href="data:," />
+    <title>Your Christmas Pop-up Card</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Mountains+of+Christmas:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="card.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="card.js"></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="page-header">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> A little holiday magic</p>
+        <h1>Your Christmas pop-up card</h1>
+        <p class="page-intro">Open your book and watch a little Christmas wonder unfold.</p>
+      </header>
+
+      <div class="workspace">
+        <section class="preview-column" aria-labelledby="preview-heading">
+          <div class="section-heading preview-heading">
+            <div>
+              <p class="step-label">YOUR CREATION</p>
+              <h2 id="preview-heading">Your pop-up book</h2>
+            </div>
+          </div>
+
+          <div class="canvas-frame book-frame">
+            <canvas
+              id="card-canvas"
+              width="600"
+              height="800"
+              aria-label="A closed Christmas pop-up book. Click to open it."
+            >
+              Your browser does not support the WebGL canvas.
+            </canvas>
+            <p id="tree-hint" class="tree-hint" hidden>Tap the tree to light it</p>
+          </div>
+          <button id="open-card" class="open-card-button" type="button">Click to open</button>
+          <button id="close-card" class="close-card-button" type="button" hidden>Close card</button>
+          <button id="reset-view" class="reset-view-button" type="button" hidden>Reset view</button>
+          <audio id="background-music" loop preload="auto" aria-hidden="true">
+            <source src="jingle_bells.mp3" type="audio/mpeg" />
+          </audio>
+          <button id="music-toggle" class="music-toggle" type="button" aria-label="Play music">Play music</button>
+          <p class="canvas-hint">Tap the cover to open your card and reveal its pop-up surprises.</p>
+          <p id="card-status" class="visually-hidden" aria-live="polite"></p>
+        </section>
+
+        <aside class="controls-panel" aria-label="Card design controls">
+          <section class="control-section">
+            <div class="section-heading">
+              <div>
+                <p class="step-label">01 / START WITH A STYLE</p>
+                <h2>Choose a template</h2>
+              </div>
+            </div>
+            <div class="template-grid" role="group" aria-label="Card template">
+              <button class="template-button is-selected" type="button" data-template="silent-night" aria-pressed="true">
+                <span class="template-swatch swatch-night" aria-hidden="true">✦</span>
+                <span>Silent Night</span>
+              </button>
+              <button class="template-button" type="button" data-template="classic-red" aria-pressed="false">
+                <span class="template-swatch swatch-red" aria-hidden="true">❄</span>
+                <span>Classic Red</span>
+              </button>
+              <button class="template-button" type="button" data-template="pine-forest" aria-pressed="false">
+                <span class="template-swatch swatch-pine" aria-hidden="true">✳</span>
+                <span>Pine Forest</span>
+              </button>
+              <button class="template-button" type="button" data-template="snow-day" aria-pressed="false">
+                <span class="template-swatch swatch-snow" aria-hidden="true">❄</span>
+                <span>Snow Day</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-heading">
+              <div>
+                <p class="step-label">02 / MAKE IT YOURS</p>
+                <h2>Your message</h2>
+              </div>
+            </div>
+            <div class="field-stack">
+              <label class="text-field">
+                <span>To</span>
+                <input id="recipient-input" type="text" value="Someone special" maxlength="100" placeholder="Who is it for?" />
+              </label>
+              <label class="text-field">
+                <span>Greeting</span>
+                <input id="greeting-input" type="text" value="Merry Christmas" maxlength="120" placeholder="Your holiday greeting" />
+              </label>
+              <label class="text-field">
+                <span>Message</span>
+                <textarea id="message-input" rows="3" maxlength="500" placeholder="Write a little note...">Wishing you a season filled with warmth, wonder, and all the little things that make you smile.</textarea>
+              </label>
+              <label class="text-field">
+                <span>From</span>
+                <input id="sender-input" type="text" value="With love, your name" maxlength="100" placeholder="Who is it from?" />
+              </label>
+            </div>
+            <div class="photo-control">
+              <label class="photo-upload-control">
+                <span>Add a photo</span>
+                <input
+                  id="photo-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  aria-label="Add a photo to the message page"
+                />
+              </label>
+              <button id="remove-photo" class="remove-photo-button" type="button" hidden>Remove photo</button>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-heading">
+              <div>
+                <p class="step-label">03 / PICK YOUR PALETTE</p>
+                <h2>Card colours</h2>
+              </div>
+            </div>
+            <div class="color-controls">
+              <label class="color-field">
+                <span>Gradient top</span>
+                <input id="background-start" type="color" value="#102b49" aria-label="Gradient top colour" />
+              </label>
+              <label class="color-field">
+                <span>Gradient bottom</span>
+                <input id="background-end" type="color" value="#315777" aria-label="Gradient bottom colour" />
+              </label>
+              <label class="color-field text-color-field">
+                <span>Text</span>
+                <input id="text-color" type="color" value="#fff8e9" aria-label="Text colour" />
+              </label>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-heading">
+              <div>
+                <p class="step-label">04 / CHOOSE YOUR POP-UPS</p>
+                <h2>Decorations</h2>
+              </div>
+            </div>
+            <div class="decoration-grid" role="group" aria-label="Pop-up decorations">
+              <label class="decoration-toggle">
+                <span>Tree</span>
+                <span class="switch-control">
+                  <input id="tree-toggle" data-decoration="tree" type="checkbox" checked />
+                  <span class="switch-track" aria-hidden="true"><span></span></span>
+                </span>
+              </label>
+              <label class="decoration-toggle">
+                <span>Star</span>
+                <span class="switch-control">
+                  <input id="star-toggle" data-decoration="star" type="checkbox" checked />
+                  <span class="switch-track" aria-hidden="true"><span></span></span>
+                </span>
+              </label>
+              <label class="decoration-toggle">
+                <span>Snowman</span>
+                <span class="switch-control">
+                  <input id="snowman-toggle" data-decoration="snowman" type="checkbox" checked />
+                  <span class="switch-track" aria-hidden="true"><span></span></span>
+                </span>
+              </label>
+              <label class="decoration-toggle">
+                <span>Gifts</span>
+                <span class="switch-control">
+                  <input id="gifts-toggle" data-decoration="gifts" type="checkbox" checked />
+                  <span class="switch-track" aria-hidden="true"><span></span></span>
+                </span>
+              </label>
+              <label class="decoration-toggle">
+                <span>Santa</span>
+                <span class="switch-control">
+                  <input id="santa-toggle" data-decoration="santa" type="checkbox" checked />
+                  <span class="switch-track" aria-hidden="true"><span></span></span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section class="control-section snow-section">
+            <div>
+              <p class="step-label">A LITTLE EXTRA</p>
+              <h2>Falling snow</h2>
+            </div>
+            <label class="switch-control">
+              <input id="snow-toggle" type="checkbox" checked />
+              <span class="switch-track" aria-hidden="true"><span></span></span>
+              <span class="visually-hidden">Toggle falling snow animation</span>
+            </label>
+          </section>
+
+          <button id="download-button" class="download-button" type="button">
+            <span aria-hidden="true">↓</span> Download card
+          </button>
+          <p class="download-note">A lovely little PNG, ready to share.</p>
+        </aside>
+      </div>
+      <footer class="page-footer">Made with a little Christmas cheer <span aria-hidden="true">♥</span></footer>
+    </main>
+  </body>
+</html>
